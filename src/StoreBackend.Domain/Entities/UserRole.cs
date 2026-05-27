@@ -11,7 +11,7 @@ namespace StoreBackend.Domain.Entities;
 [Index(nameof(UserRoleResourceId), IsUnique = true)]
 public class UserRole
 {
-   public int UserId { get; set; }
+   public Guid UserId { get; set; }
    public required User User { get; set; }
 
 

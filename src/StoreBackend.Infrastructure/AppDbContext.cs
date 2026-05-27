@@ -22,9 +22,14 @@ public class AppDbContext : DbContext
             .HasKey(ur => new { ur.UserId, ur.RoleId });
 
         modelBuilder.Entity<UserRole>()
+            .Property(ur => ur.UserId)
+            .HasColumnType("uniqueidentifier");
+
+        modelBuilder.Entity<UserRole>()
             .HasOne(ur => ur.User)
             .WithMany(u => u.UserRoles)
-            .HasForeignKey(ur => ur.UserId);
+            .HasForeignKey(ur => ur.UserId)
+            .HasPrincipalKey(u => u.UserResourceId);
 
         modelBuilder.Entity<UserRole>()
             .HasOne(ur => ur.Role)

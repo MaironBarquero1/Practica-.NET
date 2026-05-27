@@ -38,6 +38,54 @@ builder.Services.AddCors(options =>
     });
 });
 
+var permitLimit = builder.Configuration
+ .GetValue<int>("RateLimiting:PermitLimit");
+
+var windowSeconds = builder.Configuration
+ .GetValue<int>("RateLimiting:WindowSeconds");
+
+var queueLimit = builder.Configuration
+ .GetValue<int>("RateLimiting:QueueLimit");
+
+builder.Services.AddRateLimiter(options =>
+{
+    options.AddFixedWindowLimiter("fixed", limiterOptions =>
+    {
+        // Máximo de requests permitidos
+        limiterOptions.PermitLimit = 5;
+
+        // Ventana de tiempo
+        limiterOptions.Window = TimeSpan.FromSeconds(10);
+
+        // Orden de la cola
+        limiterOptions.QueueProcessingOrder =
+            QueueProcessingOrder.OldestFirst;
+
+        // Cantidad en espera
+        limiterOptions.QueueLimit = 2;
+    });
+
+    // Código HTTP al bloquear
+    options.RejectionStatusCode =
+        StatusCodes.Status429TooManyRequests;
+
+    // Respuesta personalizada
+    options.OnRejected = async (context, token) =>
+    {
+        context.HttpContext.Response.ContentType =
+            "application/json";
+
+        await context.HttpContext.Response.WriteAsync(
+        """
+        {
+            "status": 429,
+            "message": "Demasiadas solicitudes."
+        }
+        """,
+        cancellationToken: token);
+    };
+});
+
 var jwtSettings = builder.Configuration.GetSection("Jwt");
 
 builder.Services.AddAuthentication("Bearer")
@@ -106,6 +154,9 @@ app.UseAuthentication();
 
 app.UseAuthorization();
 
-app.MapControllers();
+app.UseRateLimiter();
+
+app.MapControllers()
+.RequireRateLimiting("fixed");
 
 app.Run();
